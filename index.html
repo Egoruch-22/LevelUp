@@ -206,7 +206,7 @@ const ST={str:'Сила',agi:'Ловкость',end:'Выносливость',i
 const STG={str:'Силы',agi:'Ловкости',end:'Выносливости',int:'Интеллекта',elo:'Красноречия',per:'Восприятия'};
 const TB=v=>10+2*Math.floor(v/5);
 const ptw=n=>{const a=n%100,b=n%10;return(b===1&&a!==11)?'очко':(b>=2&&b<=4&&(a<12||a>14))?'очка':'очков'};
-const R={quest:{xp:10},work:{xp:10,elo:2,int:1,per:1},study:{xp:10,int:2,elo:1,per:1},park:{xp:10,agi:2,str:1,end:1,per:1},gym:{str:2,end:2}};
+const R={quest:{xp:10},work:{xp:10,elo:2,int:1,per:1},study:{xp:10,int:2,elo:1,per:1},park:{xp:10,agi:3,str:1,end:1,per:1},gym:{str:2,end:2}};
 const WD=[[1,'Пн'],[2,'Вт'],[3,'Ср'],[4,'Чт'],[5,'Пт'],[6,'Сб'],[0,'Вс']];
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
