@@ -93,6 +93,27 @@ input,select,textarea{width:100%;background:var(--deep2);border:1px solid var(--
 .item.done .tl{text-decoration:line-through;color:var(--dim)}
 #review{position:fixed;inset:0;z-index:19;background:rgba(var(--ov),.92);display:flex;align-items:center;justify-content:center;padding:16px}
 #review[hidden]{display:none}
+#cal{position:fixed;inset:0;z-index:18;background:rgba(var(--ov),.88);display:flex;align-items:center;justify-content:center;padding:16px}
+#cal[hidden]{display:none}
+.calrow{display:flex;justify-content:center;margin:0 0 16px}
+.calbtn{border:0;background:none;color:var(--glow);font-weight:700;font-size:19px;letter-spacing:.05em;padding:2px 14px;cursor:pointer;text-shadow:0 0 10px rgba(var(--g),.6)}
+.calbtn:hover{text-shadow:0 0 14px var(--glow)}
+#cal .box{max-width:480px;width:100%;margin:0;padding-top:18px;max-height:92vh;overflow-y:auto}
+.cnav{display:flex;align-items:center;justify-content:space-between;margin:6px 0 10px}
+.cnav b{color:var(--glow);font-size:20px}
+.cnav button{width:42px;font-size:20px;line-height:1;padding:4px 0}
+#calg{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.cwd{text-align:center;color:var(--dim);font-size:14px}
+.cd{position:relative;min-height:50px;padding:3px 5px;text-align:left;color:var(--text);background:var(--deep2);border:1px solid rgba(var(--l),.55)}
+.cd.empty{border:0;background:none;pointer-events:none}
+.cd.today{border-color:var(--glow);box-shadow:0 0 8px rgba(var(--g),.5)}
+.cd.sel{background:rgba(var(--g),.18)}
+.cd span{font-size:16px}
+.cd em{position:absolute;top:3px;right:4px;font-size:11px;font-style:normal;color:var(--dim)}
+.cs{position:absolute;left:3px;right:3px;bottom:3px;display:flex;gap:2px}
+.cs i{flex:1;height:4px}
+.cs i.on{background:var(--glow);box-shadow:0 0 6px var(--glow)}
+.cs i.off{background:rgba(var(--g),.28)}
 #review .box{max-width:480px;width:100%;margin:0;padding-top:18px;max-height:90vh;overflow-y:auto}
 .themes{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:8px 0}
 .sw{display:flex;align-items:center;gap:10px;padding:10px 12px;text-align:left}
@@ -138,6 +159,14 @@ input,select,textarea{width:100%;background:var(--deep2);border:1px solid var(--
     <div class="row"><button id="dclose">Закрыть</button></div>
   </div>
 </div>
+<div id="cal" hidden role="dialog" aria-modal="true" aria-labelledby="calt">
+  <div class="box"><span class="cap" id="calt">[ Календарь квестов ]</span>
+    <div class="cnav"><button id="calp" aria-label="Предыдущий месяц">‹</button><b id="calm"></b><button id="caln" aria-label="Следующий месяц">›</button></div>
+    <div id="calg"></div>
+    <div id="cald"></div>
+    <div class="row"><button id="calnow">Сегодня</button><button id="calx">Закрыть</button></div>
+  </div>
+</div>
 <div id="review" hidden role="dialog" aria-modal="true" aria-labelledby="rvt">
   <div class="box"><span class="cap" id="rvt">[ Итоги дня ]</span>
     <div class="hint">Отметьте задания, которые вы выполнили, но не успели внести. Всё неотмеченное будет считаться проваленным.</div>
@@ -176,6 +205,7 @@ input,select,textarea{width:100%;background:var(--deep2);border:1px solid var(--
     <button data-tab="daily" class="on">Ежеднев&shy;ное<span class="cnt" data-c="daily"></span></button>
     <button data-tab="pen">Штрафы</button>
   </nav>
+  <div class="calrow"><button type="button" id="calopen" class="calbtn">Календарь квестов</button></div>
 
   <div class="tab on" id="tab-daily">
     <div class="box"><span class="cap">[ Новое ежедневное ]</span>
@@ -222,7 +252,7 @@ for(const k in ST)if(typeof S.st[k]!=='number')S.st[k]=0;
 function archiveDone(){
   if(!Array.isArray(S.archive))S.archive=[];
   S.tasks.forEach(x=>{if(x.type==='daily'&&!Array.isArray(x.subs))x.subs=[]});
-  S.tasks=S.tasks.filter(x=>{if(x.type==='once'&&x.done){S.archive.unshift({s:x.sec,t:x.title});return false}return true});
+  S.tasks=S.tasks.filter(x=>{if(x.type==='once'&&x.done){S.archive.unshift(x.due?{s:x.sec,t:x.title,d:x.due}:{s:x.sec,t:x.title});return false}return true});
   if(S.archive.length>1000)S.archive.length=1000;
 }
 archiveDone();
@@ -316,7 +346,7 @@ function check(){
 function finishOnce(x,m,quiet){
   const r=rw(x);
   for(const k in r){const v=Math.floor(r[k]*m);if(!v)continue;if(k==='xp')addXp(v);else addPts(k,v)}
-  S.archive.unshift({s:x.sec,t:x.title});if(S.archive.length>1000)S.archive.length=1000;
+  S.archive.unshift(x.due?{s:x.sec,t:x.title,d:x.due}:{s:x.sec,t:x.title});if(S.archive.length>1000)S.archive.length=1000;
   S.tasks=S.tasks.filter(y=>y!==x);
   if(!quiet)toast('Задание выполнено: '+rewardText(r,m));
 }
@@ -402,6 +432,36 @@ function openEdit(id){
   $('#edit').hidden=false;$('#et').focus();
 }
 $('#ecancel').onclick=closeEdit;
+const MN=['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
+const MG=['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
+let calY=0,calM=0,calSel='';
+function calData(){
+  const m={};
+  S.tasks.forEach(x=>{if(x.type==='once'&&x.due&&!x.done)(m[x.due]=m[x.due]||[]).push({a:true,s:x.sec,t:x.title,k:x.due})});
+  S.archive.forEach(e=>{if(e.d)(m[e.d]=m[e.d]||[]).push({a:false,s:e.s,t:e.t,k:e.d})});
+  return m;
+}
+function drawCal(){
+  const y=calY,mo=calM,lead=(new Date(y,mo,1).getDay()+6)%7,days=new Date(y,mo+1,0).getDate(),data=calData(),t=today();
+  $('#calm').textContent=MN[mo]+' '+y;
+  let h=WD.map(w=>'<div class="cwd">'+w[1]+'</div>').join('');
+  for(let i=0;i<lead;i++)h+='<div class="cd empty"></div>';
+  for(let d=1;d<=days;d++){
+    const k=y+'-'+pad(mo+1)+'-'+pad(d),q=(data[k]||[]).slice().sort((a,b)=>b.a-a.a);
+    h+='<button type="button" class="cd'+(k===t?' today':'')+(k===calSel?' sel':'')+'" data-cd="'+k+'" aria-label="'+d+' '+MG[mo]+(q.length?', квестов: '+q.length:'')+'"><span>'+d+'</span><div class="cs">'+q.slice(0,4).map(e=>'<i class="'+(e.a?'on':'off')+'"></i>').join('')+'</div>'+(q.length>4?'<em>+'+(q.length-4)+'</em>':'')+'</button>';
+  }
+  $('#calg').innerHTML=h;
+  const L=(data[calSel]||[]).slice().sort((a,b)=>b.a-a.a);
+  $('#cald').innerHTML=(L.length?L.map(e=>'<div class="item'+(e.a?'':' done')+'"><div class="t">'+esc(e.t)+'<br><span class="tag">'+esc(SEC[e.s]||'')+'</span>'+(e.a?(e.k<t?'<span class="tag bad">просрочено</span>':'<span class="tag">активно</span>'):'<span class="tag">выполнено</span>')+'</div></div>').join(''):'<div class="empty">В этот день квестов нет.</div>');
+}
+function openCal(){const n=new Date();calY=n.getFullYear();calM=n.getMonth();calSel=today();drawCal();$('#cal').hidden=false}
+const closeCal=()=>{$('#cal').hidden=true};
+$('#calp').onclick=()=>{calM--;if(calM<0){calM=11;calY--}drawCal()};
+$('#caln').onclick=()=>{calM++;if(calM>11){calM=0;calY++}drawCal()};
+$('#calnow').onclick=()=>{const n=new Date();calY=n.getFullYear();calM=n.getMonth();calSel=today();drawCal()};
+$('#calx').onclick=closeCal;
+$('#calopen').onclick=openCal;
+$('#calg').onclick=e=>{const b=e.target.closest('[data-cd]');if(b){calSel=b.dataset.cd;drawCal()}};
 $('#rvok').onclick=()=>{if(rv){applyReview();render()}};
 $('#esave').onclick=()=>{
   const x=S.tasks.find(y=>y.id===editId);if(!x)return closeEdit();
@@ -462,7 +522,7 @@ mb.onclick=e=>{e.stopPropagation();ml.hidden=!ml.hidden;mb.setAttribute('aria-ex
 document.addEventListener('click',e=>{if(!e.target.closest('.menu'))closeMenu()});
 const closeData=()=>{$('#data').hidden=true;pending=null;$('#dload').textContent='Загрузить'};
 $('#dclose').onclick=closeData;
-document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeMenu();if(!$('#data').hidden)closeData();if(!$('#edit').hidden)closeEdit()}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeMenu();if(!$('#data').hidden)closeData();if(!$('#edit').hidden)closeEdit();if(!$('#cal').hidden)closeCal()}});
 const exportText=()=>JSON.stringify({app:'level-up',version:1,exported:new Date().toISOString(),data:S});
 ml.onclick=e=>{
   const b=e.target.closest('[data-m]');if(!b)return;closeMenu();
@@ -511,7 +571,7 @@ $('#ddl').onclick=()=>{
 function clean(d){
   if(!d||typeof d!=='object'||!d.st||typeof d.st!=='object'||!Array.isArray(d.tasks))throw new Error('format');
   const n=v=>Math.max(0,Math.floor(+v)||0),str=(v,l)=>String(v==null?'':v).slice(0,l),dt=v=>/^\d{4}-\d\d-\d\d$/.test(v)?v:'';
-  const o={xp:n(d.xp),lv:Math.max(1,n(d.lv)),st:{},pt:{},v:d.v===2?2:0,xv:d.xv===2?2:0,av:d.av===3?3:0,tasks:[],pool:(Array.isArray(d.pool)?d.pool:[]).filter(x=>typeof x==='string').map(x=>x.slice(0,80)),last:today(),name:typeof d.name==='string'?d.name.slice(0,24):'',theme:(typeof d.theme==='string'&&d.theme in THEMES)?d.theme:'green',archive:(Array.isArray(d.archive)?d.archive:[]).filter(e=>e&&typeof e.s==='string'&&e.s in SEC&&typeof e.t==='string').slice(0,1000).map(e=>({s:e.s,t:e.t.slice(0,100)})),lastRemind:+d.lastRemind||0};
+  const o={xp:n(d.xp),lv:Math.max(1,n(d.lv)),st:{},pt:{},v:d.v===2?2:0,xv:d.xv===2?2:0,av:d.av===3?3:0,tasks:[],pool:(Array.isArray(d.pool)?d.pool:[]).filter(x=>typeof x==='string').map(x=>x.slice(0,80)),last:today(),name:typeof d.name==='string'?d.name.slice(0,24):'',theme:(typeof d.theme==='string'&&d.theme in THEMES)?d.theme:'green',archive:(Array.isArray(d.archive)?d.archive:[]).filter(e=>e&&typeof e.s==='string'&&e.s in SEC&&typeof e.t==='string').slice(0,1000).map(e=>/^\d{4}-\d\d-\d\d$/.test(e.d)?{s:e.s,t:e.t.slice(0,100),d:e.d}:{s:e.s,t:e.t.slice(0,100)}),lastRemind:+d.lastRemind||0};
   for(const k in ST){o.st[k]=n(d.st[k]);o.pt[k]=d.v===2?n(d.pt&&d.pt[k]):0}
   d.tasks.forEach(x=>{if(!x||typeof x!=='object')return;const id=str(x.id,20)||uid();
     if(x.type==='daily')o.tasks.push({id,type:'daily',title:str(x.title,80),days:(Array.isArray(x.days)?x.days:[]).map(Number).filter(v=>v>=0&&v<=6),stats:(Array.isArray(x.stats)?x.stats:[]).filter(k=>typeof k==='string'&&k in ST),subs:(Array.isArray(x.subs)?x.subs:[]).slice(0,30).map(q=>({t:str(q&&q.t,100),d:dt(q&&q.d)})),done:(Array.isArray(x.done)?x.done:[]).filter(dt),created:dt(x.created)||today()});
